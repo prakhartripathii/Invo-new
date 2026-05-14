@@ -46,7 +46,14 @@ class InvoiceExtracted(BaseModel):
 
 
 class InvoiceUpdate(BaseModel):
-    """Fields editable by reviewers."""
+    """Fields editable by reviewers.
+
+    The first block maps 1:1 to columns on `invoices`. The second block
+    (`vendor_address`, GST/IGST/CGST, etc.) doesn't have dedicated columns;
+    those edits are merged back into `invoices.champ_ocr_raw` JSON so they
+    show up on the detail screen and exports.
+    """
+    # ---- Direct columns ----
     vendor_name: Optional[str] = None
     invoice_number: Optional[str] = None
     invoice_date: Optional[date] = None
@@ -58,6 +65,16 @@ class InvoiceUpdate(BaseModel):
     purchase_order: Optional[str] = None
     review_notes: Optional[str] = None
     items: Optional[List[InvoiceItemCreate]] = None
+
+    # ---- UI-only fields (persisted into champ_ocr_raw JSON) ----
+    vendor_address: Optional[str] = None
+    vendor_phone: Optional[str] = None
+    vendor_email: Optional[str] = None
+    total_quantity: Optional[Decimal] = None
+    gst: Optional[Decimal] = None
+    igst: Optional[Decimal] = None
+    cgst: Optional[Decimal] = None
+    terms_and_conditions: Optional[str] = None
 
 
 class InvoiceUploadResponse(BaseModel):
@@ -93,6 +110,19 @@ class InvoiceRead(ORMModel):
     tax_amount: Optional[Decimal]
     total_amount: Optional[Decimal]
     purchase_order: Optional[str]
+
+    # Extra OCR-extracted fields (now first-class columns)
+    vendor_address: Optional[str] = None
+    vendor_phone: Optional[str] = None
+    vendor_email: Optional[str] = None
+    total_quantity: Optional[Decimal] = None
+    gst: Optional[Decimal] = None
+    igst: Optional[Decimal] = None
+    cgst: Optional[Decimal] = None
+    terms_and_conditions: Optional[str] = None
+    gst_number: Optional[str] = None
+    delivery_location: Optional[str] = None
+    delivery_details: Optional[str] = None
 
     confidence_score: Optional[Decimal]
     status: InvoiceStatus
@@ -137,6 +167,7 @@ class InvoiceFilters(BaseModel):
 class ReviewAction(BaseModel):
     action: str = Field(..., pattern="^(APPROVE|REJECT|REPROCESS)$")
     notes: Optional[str] = Field(default=None, max_length=2000)
+    updates: Optional["InvoiceUpdate"] = None
 
 
 # ========== Assets (per-unit) ==========

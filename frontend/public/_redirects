@@ -1,0 +1,4 @@
+# Netlify SPA fallback: any URL the React Router owns (e.g. /invoices,
+# /invoices/<id>, /upload) must serve index.html so the client-side
+# router can take over. Without this, refreshing on a non-root URL 404s.
+/*    /index.html   200

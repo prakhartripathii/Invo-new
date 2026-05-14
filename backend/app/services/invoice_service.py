@@ -76,12 +76,41 @@ class InvoiceService:
             conditions.append(Invoice.invoice_date <= filters.date_to)
         if filters.search:
             s = f"%{filters.search}%"
+            # Search every meaningful extracted field — including line-item
+            # descriptions and asset attributes (brand / model / serial /
+            # description). A user typing e.g. "Cocoa Brown" should find
+            # the OPPO Reno line item; "0120-4100137" should find Pacetel
+            # by phone; "Karnataka" should find by delivery location.
+            from app.db.models.invoice import InvoiceAsset, InvoiceItem
+
+            item_match = select(InvoiceItem.invoice_id).where(
+                InvoiceItem.description.ilike(s)
+            )
+            asset_match = select(InvoiceAsset.invoice_id).where(
+                or_(
+                    InvoiceAsset.asset_name.ilike(s),
+                    InvoiceAsset.brand.ilike(s),
+                    InvoiceAsset.model_number.ilike(s),
+                    InvoiceAsset.serial_number.ilike(s),
+                    InvoiceAsset.description.ilike(s),
+                )
+            )
+
             conditions.append(
                 or_(
                     Invoice.vendor_name.ilike(s),
+                    Invoice.vendor_address.ilike(s),
+                    Invoice.vendor_phone.ilike(s),
+                    Invoice.vendor_email.ilike(s),
                     Invoice.invoice_number.ilike(s),
                     Invoice.original_filename.ilike(s),
                     Invoice.purchase_order.ilike(s),
+                    Invoice.gst_number.ilike(s),
+                    Invoice.delivery_location.ilike(s),
+                    Invoice.delivery_details.ilike(s),
+                    Invoice.terms_and_conditions.ilike(s),
+                    Invoice.id.in_(item_match),
+                    Invoice.id.in_(asset_match),
                 )
             )
 
@@ -144,9 +173,31 @@ class InvoiceService:
         self, invoice_id: UUID, updates: InvoiceUpdate, reviewer_id: UUID
     ) -> Invoice:
         invoice = self.get(invoice_id)
+
+        # Fields that map to real DB columns on `invoices`
+        column_fields = {
+            "vendor_name", "invoice_number", "invoice_date", "due_date",
+            "currency", "subtotal", "tax_amount", "total_amount",
+            "purchase_order", "review_notes",
+        }
+        # Fields the UI shows but which aren't DB columns — store in JSON.
+        json_fields = {
+            "vendor_address", "vendor_phone", "vendor_email",
+            "total_quantity", "gst", "igst", "cgst",
+            "terms_and_conditions",
+        }
+
         payload = updates.model_dump(exclude_unset=True, exclude={"items"})
+
         for key, value in payload.items():
-            setattr(invoice, key, value)
+            if key in column_fields:
+                setattr(invoice, key, value)
+            elif key in json_fields:
+                # Merge into champ_ocr_raw so detail page + exports keep
+                # showing the edited value. Decimals → float for JSON safety.
+                raw = dict(invoice.champ_ocr_raw or {})
+                raw[key] = float(value) if hasattr(value, "as_tuple") else value
+                invoice.champ_ocr_raw = raw
 
         if updates.items is not None:
             # Replace line items atomically

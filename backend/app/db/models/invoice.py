@@ -68,6 +68,21 @@ class Invoice(Base, UUIDPrimaryKey, TimestampMixin):
     total_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2))
     purchase_order: Mapped[Optional[str]] = mapped_column(String(128))
 
+    # --- Extra extracted fields (surfaced in list & detail views) ---
+    vendor_address: Mapped[Optional[str]] = mapped_column(Text)
+    vendor_phone: Mapped[Optional[str]] = mapped_column(String(64))
+    vendor_email: Mapped[Optional[str]] = mapped_column(String(255))
+    total_quantity: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 4))
+    gst: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2))
+    igst: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2))
+    cgst: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2))
+    terms_and_conditions: Mapped[Optional[str]] = mapped_column(Text)
+
+    # Extra OCR fields surfaced as columns (for filtering / display)
+    gst_number: Mapped[Optional[str]] = mapped_column(String(32))
+    delivery_location: Mapped[Optional[str]] = mapped_column(String(512))
+    delivery_details: Mapped[Optional[str]] = mapped_column(Text)
+
     # --- Raw OCR outputs (audit trail for A/B comparison) ---
     champ_ocr_raw: Mapped[Optional[dict]] = mapped_column(JSONB)
     challenger_ocr_raw: Mapped[Optional[dict]] = mapped_column(JSONB)

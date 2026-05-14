@@ -1,0 +1,16 @@
+{
+  "total": 31,
+  "uploaded": 1,
+  "processing": 0,
+  "auto_approved": 0,
+  "review_required": 13,
+  "approved": 0,
+  "rejected": 0,
+  "posted": 17,
+  "failed": 0,
+  "processed_today": 0,
+  "total_amount": "17461914.92",
+  "auto_approval_rate": 0.0,
+  "avg_confidence": 0.7754222222222222,
+  "avg_processing_seconds": 4.7
+}

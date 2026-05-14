@@ -18,6 +18,11 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       sourcemap: mode !== 'production',
+      // ES2022 enables top-level await — used in src/services/api.js to
+      // lazily install the mock adapter only when VITE_USE_MOCK_API=true.
+      // All evergreen browsers (Chrome 89+, Firefox 89+, Safari 15+, Edge 89+)
+      // support ES2022, so this doesn't shrink our user base in practice.
+      target: 'es2022',
       rollupOptions: {
         output: {
           manualChunks: {

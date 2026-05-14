@@ -8,7 +8,7 @@
  *   - Donut pie chart of the active batch's status distribution
  *   - Click a slice → BatchSlicerPanel modal with filtered invoices
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { format } from 'date-fns';
 
@@ -22,8 +22,10 @@ import {
   selectAllBatches,
   setActiveBatch,
   startBatch,
+  updateBatchInvoices,
 } from '../store/slices/batchesSlice.js';
 import { STATUSES } from '../constants/status.js';
+import { invoiceApi } from '../services/api.js';
 
 /* ------------------------------------------------------------------
  *  Demo data — used only by the "Load demo batch" button.
@@ -97,6 +99,17 @@ function makeDemoInvoices() {
   return out;
 }
 
+// Statuses past which the worker is done with the invoice — once every
+// invoice in a batch hits one of these, polling can stop.
+const TERMINAL_STATUSES = new Set([
+  'POSTED',
+  'AUTO_APPROVED',
+  'APPROVED',
+  'REJECTED',
+  'REVIEW_REQUIRED',
+  'FAILED',
+]);
+
 export default function UploadInvoices() {
   const dispatch = useDispatch();
   const batches = useSelector(selectAllBatches);
@@ -104,6 +117,45 @@ export default function UploadInvoices() {
   const activeBatchId = useSelector((s) => s.batches.activeBatchId);
 
   const [slicerStatus, setSlicerStatus] = useState(null);
+
+  // ---- Status poller for the active batch ----
+  // The status-distribution chart was previously frozen at "Uploaded —
+  // 100%" because the batches slice records each invoice once at upload
+  // time and never re-fetches. This effect polls every 4s while the
+  // active batch still has at least one non-terminal invoice, then stops.
+  useEffect(() => {
+    if (!activeBatch || activeBatch.invoices.length === 0) return undefined;
+    const allDone = activeBatch.invoices.every((i) =>
+      TERMINAL_STATUSES.has(i.status),
+    );
+    if (allDone) return undefined;
+
+    let cancelled = false;
+    const tick = async () => {
+      try {
+        const refreshed = await Promise.all(
+          activeBatch.invoices.map((inv) =>
+            invoiceApi.get(inv.id).catch(() => inv),
+          ),
+        );
+        if (cancelled) return;
+        dispatch(
+          updateBatchInvoices({
+            batchId: activeBatch.id,
+            invoices: refreshed,
+          }),
+        );
+      } catch {
+        // swallow — try again on next tick
+      }
+    };
+    tick();
+    const id = setInterval(tick, 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [activeBatch, dispatch]);
 
   const onSelectBatch = (id) => dispatch(setActiveBatch(id));
 

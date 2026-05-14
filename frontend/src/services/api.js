@@ -126,6 +126,51 @@ export const invoiceApi = {
     api.get(`/invoices/${id}/product-details`).then((r) => r.data),
   saveAssets: (id, assets) =>
     api.post(`/invoices/${id}/assets`, { assets }).then((r) => r.data),
+  // Bulk asset downloads — interactive Excel table or styled PDF.
+  downloadAssetsXlsx: (id) =>
+    api
+      .get(`/invoices/${id}/assets/download.xlsx`, { responseType: 'blob' })
+      .then((r) => r.data),
+  downloadAssetsPdf: (id) =>
+    api
+      .get(`/invoices/${id}/assets/download.pdf`, { responseType: 'blob' })
+      .then((r) => r.data),
+  // Single-asset download (per-row buttons in the dropdown).
+  downloadAssetXlsx: (invoiceId, assetId) =>
+    api
+      .get(`/invoices/${invoiceId}/assets/${assetId}/download.xlsx`, {
+        responseType: 'blob',
+      })
+      .then((r) => r.data),
+  downloadAssetPdf: (invoiceId, assetId) =>
+    api
+      .get(`/invoices/${invoiceId}/assets/${assetId}/download.pdf`, {
+        responseType: 'blob',
+      })
+      .then((r) => r.data),
+};
+
+
+/* =====================================================================
+ * Chat API — natural-language search.
+ *
+ *   chatApi.query(prompt) -> ChatResponse
+ *   chatApi.downloadXlsx(resultId) -> Blob
+ *   chatApi.downloadPdf(resultId)  -> Blob
+ * =====================================================================*/
+export const chatApi = {
+  query: (prompt, sessionId) =>
+    api
+      .post('/chat/query', { prompt, session_id: sessionId })
+      .then((r) => r.data),
+  downloadXlsx: (resultId) =>
+    api
+      .get(`/chat/download/${resultId}.xlsx`, { responseType: 'blob' })
+      .then((r) => r.data),
+  downloadPdf: (resultId) =>
+    api
+      .get(`/chat/download/${resultId}.pdf`, { responseType: 'blob' })
+      .then((r) => r.data),
 };
 
 export const reviewApi = {

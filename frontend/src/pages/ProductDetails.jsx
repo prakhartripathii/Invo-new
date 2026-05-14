@@ -240,8 +240,35 @@ export default function ProductDetails() {
         </div>
 
         {assets.length === 0 ? (
-          <div className="empty-state" style={{ marginTop: 12 }}>
-            No line items extracted — nothing to expand into assets.
+          <div
+            className="empty-state"
+            style={{
+              marginTop: 12,
+              padding: 24,
+              lineHeight: 1.6,
+              textAlign: 'left',
+            }}
+          >
+            <strong>No line items were extracted from this invoice.</strong>
+            <div className="muted" style={{ marginTop: 8 }}>
+              The OCR model returned vendor/total fields but no per-row product
+              data, so there is nothing to expand into asset cards. Reasons
+              this can happen:
+            </div>
+            <ul className="muted" style={{ marginTop: 6 }}>
+              <li>
+                The invoice's line-item table layout differs from what the
+                Champ model was trained on.
+              </li>
+              <li>
+                The current model is a token classifier for scalar fields
+                only — line-item detection is not yet a trained head.
+              </li>
+            </ul>
+            <div className="muted" style={{ marginTop: 6 }}>
+              Once the line items appear on the invoice detail page, they
+              will automatically appear here as Asset cards.
+            </div>
           </div>
         ) : (
           <div className="stack" style={{ gap: 16, marginTop: 16 }}>

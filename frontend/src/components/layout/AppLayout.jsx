@@ -4,6 +4,7 @@ import classNames from 'classnames';
 
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
+import ChatWidget from '../chat/ChatWidget.jsx';
 
 export default function AppLayout() {
   const collapsed = useSelector((s) => s.ui.sidebarCollapsed);
@@ -14,6 +15,8 @@ export default function AppLayout() {
       <main className="main">
         <Outlet />
       </main>
+      {/* Floating assistant — visible on every authenticated page. */}
+      <ChatWidget />
     </div>
   );
 }

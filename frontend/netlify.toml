@@ -1,0 +1,32 @@
+# Netlify build configuration for the frontend-only / mock-data demo.
+#
+# Build runs from the repo root, so we point `base` at the frontend
+# subdirectory. The .env.production file flips the app into mock mode at
+# build time — no backend is required at runtime.
+
+[build]
+  base    = "frontend"
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA fallback is also handled by public/_redirects; this duplicate keeps
+# behaviour consistent if someone deletes that file.
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# Hashed assets in /assets/ are content-addressed and safe to cache forever.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# index.html must always be revalidated so users pick up new builds.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

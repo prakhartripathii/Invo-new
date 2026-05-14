@@ -59,14 +59,27 @@ class AssetService:
 
     # ---------- Public API ----------
     def get_or_seed_for_invoice(self, invoice_id: UUID) -> Invoice:
-        """Return the invoice with assets, seeding rows if none exist yet.
+        """Return the invoice with assets, seeding rows if needed.
 
         Seeding rule: for each line item, create `quantity` (>=1) asset rows
         with prefilled fields derived from the item.
+
+        Self-healing: if the number of existing assets doesn't match the
+        number expected from current line items (e.g. line items got
+        re-extracted by a pipeline rerun or a backfill), the stale rows
+        are wiped and re-seeded. This keeps Asset cards in sync with the
+        invoice's source data.
         """
         invoice = self._load_invoice(invoice_id)
-        if invoice.assets:
+        expected = sum(_unit_count(i.quantity) for i in invoice.items)
+        if invoice.assets and len(invoice.assets) == expected:
             return invoice
+
+        # Stale or missing — wipe and re-seed.
+        if invoice.assets:
+            for a in list(invoice.assets):
+                self.db.delete(a)
+            self.db.flush()
 
         seeds: List[InvoiceAsset] = []
         asset_index = 1
